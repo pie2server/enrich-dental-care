@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env*
+test-results
+playwright-report
+assets
+docs
+design-system
+tests
