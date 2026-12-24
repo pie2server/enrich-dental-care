@@ -1,44 +1,59 @@
 "use client";
 
-import { animate, useMotionValue, useReducedMotion } from "motion/react";
+import { animate, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import * as m from "motion/react-m";
 import Image from "next/image";
-import { useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { GalleryItem } from "./gallery-grid";
 
-const SLIDE = { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const };
+const FLICK = 110; // Pixels a second. A flick this fast counts, however short it is.
 const wrap = (n: number, length: number) => ((n % length) + length) % length;
 
 /** One image at a time, following the finger. The neighbours are ready on either side, so nothing flashes. */
 export function GalleryViewer({ items, position, onMove }: { items: GalleryItem[]; position: number; onMove: (by: number) => void }) {
-  const x = useMotionValue(0);
+  // Where the strip is, counted in images. It moves with the finger, then springs to the image in view.
+  const strip = useMotionValue(-position);
+  const x = useTransform(strip, (at) => `${at * 100}%`);
   const reduced = useReducedMotion();
-  const start = useRef<number | null>(null);
+  const drag = useRef<{ x: number; from: number; width: number } | null>(null);
 
-  const end = (clientX: number) => {
-    if (start.current === null) return;
-    const moved = clientX - start.current;
-    start.current = null;
-    if (Math.abs(moved) > 50) onMove(moved < 0 ? 1 : -1);
-    animate(x, 0, reduced ? { duration: 0 } : SLIDE);
+  const settle = useCallback(
+    () => animate(strip, -position, reduced ? { duration: 0 } : { type: "spring", visualDuration: 0.45, bounce: 0.1, velocity: strip.getVelocity() }),
+    [strip, position, reduced],
+  );
+
+  useEffect(() => {
+    settle();
+  }, [settle]);
+
+  const end = (clientX: number, cancelled = false) => {
+    if (!drag.current) return;
+    const { x: startX, width } = drag.current;
+    drag.current = null;
+    const moved = clientX - startX;
+    const speed = strip.getVelocity() * width;
+    // A flick decides by its direction, so flicking back cancels. A slow drag decides by distance.
+    const go = Math.abs(speed) > FLICK ? Math.abs(moved) > 10 && Math.sign(speed) === Math.sign(moved) : Math.abs(moved) > 50;
+    if (go && !cancelled) onMove(moved < 0 ? 1 : -1);
+    else settle();
   };
 
   return (
-    <m.div
-      style={{ x }}
+    <div
       className="relative min-h-0 flex-1 touch-pan-y select-none"
       onPointerDown={(e) => {
-        if (items.length < 2) return;
+        if (items.length < 2 || !e.isPrimary) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        start.current = e.clientX;
+        strip.stop();
+        drag.current = { x: e.clientX, from: strip.get(), width: e.currentTarget.clientWidth };
       }}
       onPointerMove={(e) => {
-        if (start.current !== null) x.set(e.clientX - start.current);
+        if (drag.current && e.isPrimary) strip.set(drag.current.from + (e.clientX - drag.current.x) / drag.current.width);
       }}
-      onPointerUp={(e) => end(e.clientX)}
-      onPointerCancel={(e) => end(e.clientX)}
+      onPointerUp={(e) => e.isPrimary && end(e.clientX)}
+      onPointerCancel={(e) => e.isPrimary && end(e.clientX, true)}
     >
-      <div className="absolute inset-0 transition-transform duration-450 ease-out-soft" style={{ transform: `translateX(${-position * 100}%)` }}>
+      <m.div className="absolute inset-0" style={{ x }}>
         {(items.length > 1 ? [-1, 0, 1] : [0]).map((offset) => {
           const at = position + offset;
           const item = items[wrap(at, items.length)];
@@ -48,7 +63,7 @@ export function GalleryViewer({ items, position, onMove }: { items: GalleryItem[
             </div>
           );
         })}
-      </div>
-    </m.div>
+      </m.div>
+    </div>
   );
 }

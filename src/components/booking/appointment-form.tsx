@@ -75,7 +75,7 @@ export function AppointmentForm({ minDate, maxDate, treatment = NOT_SURE }: { mi
 
   if (sent) {
     return (
-      <div role="status" tabIndex={-1} ref={(el) => el?.focus()} className="self-start border-t-2 border-primary pt-8 outline-none">
+      <div role="status" tabIndex={-1} ref={(el) => el?.focus()} className="self-start border-t-2 border-primary pt-8 duration-400 ease-out-soft outline-none animate-in fade-in-0 slide-in-from-bottom-3">
         <h2 className="text-4xl">Request sent</h2>
         <p className="lead mt-4 max-w-xl">
           Thank you for contacting {clinic.name}. Our team will get in touch with you to confirm your appointment.

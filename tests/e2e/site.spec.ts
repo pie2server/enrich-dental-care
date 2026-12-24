@@ -125,6 +125,24 @@ test("gallery opens and closes with the keyboard", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Enlarge: A molar, crown to root" })).toBeFocused();
 });
 
+test("a short flick turns the gallery page, and flicking back cancels", async ({ page }) => {
+  await page.goto("/gallery");
+  await page.getByRole("button", { name: "Enlarge: Inside a molar" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Image 3 of 7");
+  await page.mouse.move(700, 300);
+  await page.mouse.down();
+  await page.mouse.move(665, 300, { steps: 3 });
+  await page.mouse.up();
+  await expect(dialog).toContainText("Image 4 of 7");
+  await page.mouse.move(700, 300);
+  await page.mouse.down();
+  await page.mouse.move(500, 300, { steps: 4 });
+  await page.mouse.move(560, 300, { steps: 4 });
+  await page.mouse.up();
+  await expect(dialog).toContainText("Image 4 of 7");
+});
+
 test("booking form explains mistakes, then sends a real email", async ({ page, request }) => {
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.error("CSP", e.violatedDirective)));
   const violations: string[] = [];

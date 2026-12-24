@@ -24,7 +24,7 @@ export function ModelExplorer() {
       </Tabs.List>
       <Tabs.Content value={id} className="mt-10 grid items-center gap-10 lg:grid-cols-2 lg:gap-20">
         <ModelViewer key={id} id={id} className="mx-auto w-full max-w-xl lg:mx-0" />
-        <div>
+        <div key={`${id}-text`} className="duration-250 ease-out-soft animate-in fade-in-0 slide-in-from-bottom-2">
           <h3 className="text-3xl md:text-4xl">{models[id].title}</h3>
           <p className="lead mt-4">{models[id].text}</p>
           <ModelParts id={id} />
